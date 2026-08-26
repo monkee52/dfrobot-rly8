@@ -122,13 +122,13 @@ class DFRobotRly8Client:
         payload: dict[str, Any],
     ) -> dict[str, Any]:
         """Send one JSON command and receive one JSON object."""
+        await self.async_connect()
+
         if self._reader is None or self._writer is None:
             raise Rly8ConnectionError("RLY-8 is not connected.")
 
         async with self._lock:
             try:
-                await self.async_connect()
-
                 message = json.dumps(payload, separators=(",", ":")).encode("utf-8")
 
                 self._writer.write(message)
@@ -159,17 +159,26 @@ class DFRobotRly8Client:
         if self._reader is None:
             raise Rly8ConnectionError("RLY-8 is not connected.")
 
-        buffer = await self._reader.read(1024)
+        decoder = json.JSONDecoder()
+        buffer = bytearray()
 
-        if not buffer:
-            raise Rly8ConnectionError("RLY-8 closed connection.")
+        while True:
+            chunk = await self._reader.read(1024)
 
-        response = json.loads(buffer.decode("utf-8"))
+            if not chunk:
+                raise Rly8ConnectionError("RLY-8 closed connection.")
 
-        if not isinstance(response, dict):
-            raise Rly8ProtocolError("Response is not a dict.")
+            buffer.extend(chunk)
 
-        return cast(dict[str, Any], response)
+            try:
+                result, _ = decoder.raw_decode(buffer.decode("utf-8"))
+
+                if not isinstance(result, dict):
+                    raise Rly8ProtocolError("Response is not a dict.")
+
+                return cast(dict[str, Any], result)
+            except ValueError:
+                continue
 
     async def async_get_relay_status(self) -> list[bool]:
         """Read all eight relay states."""
