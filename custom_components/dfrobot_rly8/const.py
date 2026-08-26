@@ -8,7 +8,7 @@ RELAY_COUNT = 8
 
 UPDATE_INTERVAL = 10  # seconds
 
-DOMAIN = "switch"
+DOMAIN = "dfrobot_rly8"
 
 DEFAULT_PORT = 2000
 

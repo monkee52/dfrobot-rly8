@@ -2,8 +2,8 @@
 
 from typing import Any
 
-import homeassistant.config_entries as config_entries
 import voluptuous as vol
+from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 
@@ -31,7 +31,7 @@ async def _async_test_connection(
         await client.async_disconnect()
 
 
-class ConfigFlow(
+class DFRobotRly8ConfigFlow(
     config_entries.ConfigFlow,  # type: ignore[misc]
     domain=DOMAIN,  # type: ignore[call-arg]
 ):

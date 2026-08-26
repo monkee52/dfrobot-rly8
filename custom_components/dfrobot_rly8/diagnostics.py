@@ -25,6 +25,7 @@ async def async_get_config_entry_diagnostics(
             "host": coordinator.host,
             "port": coordinator.port,
             "name": coordinator.device_name,
+            "version": coordinator.device_version,
         },
         "connection": {
             "connected": coordinator.client.connected,

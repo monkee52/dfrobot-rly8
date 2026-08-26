@@ -1,0 +1,20 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DFRobot RLY-8",
+        "description": "Enter the network address of the DFRobot RLY-8.",
+        "data": {
+          "host": "IP address or hostname",
+          "port": "TCP port"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to communicate with the RLY-8."
+    },
+    "abort": {
+      "already_configured": "This RLY-8 is already configured."
+    }
+  }
+}
