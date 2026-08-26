@@ -222,6 +222,20 @@ class DFRobotRly8Client:
 
         return name
 
+    async def get_device_version(self) -> str | None:
+        """Read the device version if supported."""
+        response = await self.async_request({"get": "version"})
+
+        version = response.get("version")
+
+        if version is None:
+            return None
+
+        if not isinstance(version, str):
+            raise Rly8ProtocolError(f"Invalid device version: {version!r}")
+
+        return version
+
 
 class DFRobotRly8Coordinator(DataUpdateCoordinator[list[bool]]):  # type: ignore[misc]
     """Device coordinator."""
@@ -229,6 +243,9 @@ class DFRobotRly8Coordinator(DataUpdateCoordinator[list[bool]]):  # type: ignore
     _client: DFRobotRly8Client
 
     _device_name: str | None
+    _device_version: str | None
+
+    _relay_locks: dict[int, asyncio.Lock]
 
     def __init__(
         self,
@@ -238,6 +255,10 @@ class DFRobotRly8Coordinator(DataUpdateCoordinator[list[bool]]):  # type: ignore
     ) -> None:
         """Create the device coordinator."""
         self._client = DFRobotRly8Client(host, port)
+
+        self._relay_locks = {
+            relay: asyncio.Lock() for relay in range(1, RELAY_COUNT + 1)
+        }
 
         super().__init__(
             hass,
@@ -267,9 +288,15 @@ class DFRobotRly8Coordinator(DataUpdateCoordinator[list[bool]]):  # type: ignore
         """Return the device name."""
         return self._device_name
 
+    @property
+    def device_version(self) -> str | None:
+        """Return the device version."""
+        return self._device_version
+
     async def _async_setup(self) -> None:
         """Perform one-time device setup."""
         self._device_name = await self.client.async_get_device_name()
+        self._device_version = await self.client.get_device_version()
 
     async def _async_update_data(self) -> list[bool]:
         """Fetch the latest relay states."""
@@ -287,6 +314,23 @@ class DFRobotRly8Coordinator(DataUpdateCoordinator[list[bool]]):  # type: ignore
             await self.async_request_refresh()
         except Rly8Error as err:
             raise UpdateFailed(f"Unable to set relay {relay}: {err}") from err
+
+    async def async_pulse_relay(self, relay: int, duration: float) -> None:
+        """Pulse a relay."""
+        if not 1 <= relay <= RELAY_COUNT:
+            raise ValueError(f"Invalid relay number: {relay}")
+
+        lock = self._relay_locks[relay]
+
+        async with lock:
+            await self.client.async_set_relay(relay, True)
+
+            try:
+                await asyncio.sleep(duration)
+            finally:
+                await self.client.async_set_relay(relay, False)
+
+        await self.async_request_refresh()
 
     async def async_shutdown(self) -> None:
         """Shutdown the coordinator."""

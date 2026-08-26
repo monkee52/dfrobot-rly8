@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
 from .coordinator import DFRobotRly8Coordinator
+from .service import async_setup_services
 
 PLATFORMS: list[Platform] = [Platform.SWITCH]
 
@@ -15,6 +16,8 @@ PLATFORMS: list[Platform] = [Platform.SWITCH]
 async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     """Set up the DFRobot RLY-8 integration."""
     hass.data.setdefault(DOMAIN, {})
+
+    await async_setup_services(hass)
 
     return True
 

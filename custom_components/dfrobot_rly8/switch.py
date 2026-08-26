@@ -57,6 +57,7 @@ class DFRobotRly8Relay(
                 (DOMAIN, entry.entry_id),
             },
             "name": (coordinator.device_name or "DFRobot RLY-8"),
+            "sw_version": coordinator.device_version,
             "manufacturer": "DFRobot",
             "model": "RLY-8",
         }
