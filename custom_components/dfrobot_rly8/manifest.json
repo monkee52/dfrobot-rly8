@@ -1,0 +1,11 @@
+{
+  "domain": "dfrobot_rly8",
+  "name": "DFRobot RLY-8",
+  "version": "1.0.0",
+  "config_flow": true,
+  "documentation": "https://github.com/monkee52/dfrobot-rly8",
+  "requirements": [],
+  "codeowners": [],
+  "iot_class": "local_polling",
+  "integration_type": "device"
+}

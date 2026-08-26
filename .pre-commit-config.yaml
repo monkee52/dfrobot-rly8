@@ -1,0 +1,30 @@
+repos:
+  - repo: https://github.com/PyCQA/isort
+    rev: '6.0.1'
+    hooks:
+      - id: isort
+        name: isort
+  - repo: https://github.com/psf/black
+    rev: '25.1.0'
+    hooks:
+      - id: black
+        args: [--safe, --quiet]
+        files: ^(custom_components/dfrobot_rly8/.+)?[^/]+\.py$
+  - repo: https://github.com/PyCQA/flake8
+    rev: '7.2.0'
+    hooks:
+    - id: flake8
+      additional_dependencies:
+        - pycodestyle
+        - pyflakes
+        - flake8-docstrings
+        - pydocstyle
+        - flake8-comprehensions
+        - flake8-noqa
+        - mccabe
+      files: ^custom_components/dfrobot_rly8/.+\.py$
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: 'v1.15.0'
+    hooks:
+      - id: mypy
+        args: [--strict, --ignore-missing-imports]
