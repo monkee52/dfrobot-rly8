@@ -9,3 +9,5 @@ RELAY_COUNT = 8
 UPDATE_INTERVAL = 10  # seconds
 
 DOMAIN = "switch"
+
+DEFAULT_PORT = 2000
