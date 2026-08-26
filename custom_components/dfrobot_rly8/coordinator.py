@@ -3,9 +3,19 @@
 import asyncio
 import json
 import logging
+from datetime import timedelta
 from typing import Any, cast
 
-from .const import CONNECT_TIMEOUT, READ_TIMEOUT, RELAY_COUNT, WRITE_TIMEOUT
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+from .const import (
+    CONNECT_TIMEOUT,
+    READ_TIMEOUT,
+    RELAY_COUNT,
+    UPDATE_INTERVAL,
+    WRITE_TIMEOUT,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -211,3 +221,73 @@ class DFRobotRly8Client:
             raise Rly8ProtocolError(f"Invalid device name: {name!r}")
 
         return name
+
+
+class DFRobotRly8Coordinator(DataUpdateCoordinator[list[bool]]):  # type: ignore[misc]
+    """Device coordinator."""
+
+    _client: DFRobotRly8Client
+
+    _device_name: str | None
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        host: str,
+        port: int,
+    ) -> None:
+        """Create the device coordinator."""
+        self._client = DFRobotRly8Client(host, port)
+
+        super().__init__(
+            hass,
+            _LOGGER,
+            name="DFRobot RLY-8",
+            update_interval=timedelta(seconds=UPDATE_INTERVAL),
+            always_update=False,
+        )
+
+    @property
+    def host(self) -> str:
+        """Return the host."""
+        return self._client.host
+
+    @property
+    def port(self) -> int:
+        """Return the port."""
+        return self._client.port
+
+    @property
+    def client(self) -> DFRobotRly8Client:
+        """Return the client."""
+        return self._client
+
+    @property
+    def device_name(self) -> str | None:
+        """Return the device name."""
+        return self._device_name
+
+    async def _async_setup(self) -> None:
+        """Perform one-time device setup."""
+        self._device_name = await self.client.async_get_device_name()
+
+    async def _async_update_data(self) -> list[bool]:
+        """Fetch the latest relay states."""
+        try:
+            return await self.client.async_get_relay_status()
+        except Rly8Error as err:
+            raise UpdateFailed(f"Unable to fetch relay states: {err}") from err
+
+    async def async_set_relay(self, relay: int, state: bool) -> None:
+        """Set one relay."""
+        try:
+            await self.client.async_set_relay(relay, state)
+
+            # Trigger a refresh
+            await self.async_request_refresh()
+        except Rly8Error as err:
+            raise UpdateFailed(f"Unable to set relay {relay}: {err}") from err
+
+    async def async_shutdown(self) -> None:
+        """Shutdown the coordinator."""
+        await self.client.async_disconnect()
